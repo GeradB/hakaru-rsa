@@ -10,8 +10,8 @@
 export const BASE_MEMBERSHIP_FEES = Object.freeze({
   'Returned & Service': 50,
   'Associate (Non-Military)': 50,
-  'Youth (Under 18)': 10,
-  'Over 80s': 10,
+  'Youth (Under 18)': 20,
+  'Over 80s': 20,
   'Over 90s': 0,
   'Life Member': 0,
 });
