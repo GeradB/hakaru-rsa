@@ -148,7 +148,7 @@ We would like to acknowledge & deeply appreciate the fantastic work our voluntee
     types: [
       {
         name: 'RSA Member',
-        price: '$40/year',
+        price: '$50/year',
         description: 'For community members who support our mission',
         benefits: [
           'Full voting rights',
@@ -159,7 +159,7 @@ We would like to acknowledge & deeply appreciate the fantastic work our voluntee
       },
       {
         name: 'Associate Member',
-        price: '$40/year',
+        price: '$50/year',
         description: 'For community members who support our mission',
         benefits: [
           'Access to all RSA facilities',

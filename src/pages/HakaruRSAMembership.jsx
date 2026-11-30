@@ -6,8 +6,9 @@ import {
   BASE_MEMBERSHIP_FEES,
   getMembershipFee,
   getOnlineApplicationFees,
-  getJoiningFee,
-  JOINING_FEE_PER_MEMBER,
+  getAdminFee,
+  ADMIN_FEE_PER_MEMBER,
+  ADMIN_FEE_LABEL,
 } from "../../shared/membershipPricing.js";
 import { FeeDisplay } from "../components/MembershipPromoBanner";
 
@@ -442,8 +443,8 @@ export default function HakaruRSAMembership() {
   const membershipFees = useMemo(() => getOnlineApplicationFees(), []);
   const unitFee = getMembershipFee(form.membershipType);
   const fee = form.fullName2 ? unitFee * 2 : unitFee;
-  const joiningFee = getJoiningFee(form);
-  const total = fee + joiningFee + (parseFloat(form.donation) || 0);
+  const adminFee = getAdminFee(form);
+  const total = fee + adminFee + (parseFloat(form.donation) || 0);
 
   const displayStep = step > 2 && !isReturned ? step - 1 : step;
   const displayTotal = isReturned ? steps.length : steps.length - 1;
@@ -455,9 +456,9 @@ export default function HakaruRSAMembership() {
       membership_type: form.membershipType || "",
       applicant_email: form.email || "",
       fee_nzd: String(fee),
-      joining_fee_nzd: String(joiningFee),
+      admin_fee_nzd: String(adminFee),
     };
-  }, [form.membershipType, form.email, fee, joiningFee]);
+  }, [form.membershipType, form.email, fee, adminFee]);
 
   const serviceYearOptions = useMemo(() => buildServiceYearList(), []);
 
@@ -579,14 +580,14 @@ export default function HakaruRSAMembership() {
                   {form.fullName2 && <span className="text-xs text-gray-500 ml-1">(×2 members)</span>}
                 </span>
               </div>
-              {joiningFee > 0 && (
+              {adminFee > 0 && (
                 <div className="flex justify-between py-1 border-b border-green-200">
-                  <span>Joining fee</span>
+                  <span>{ADMIN_FEE_LABEL}</span>
                   <span className="font-semibold">
-                    ${joiningFee.toFixed(2)}
+                    ${adminFee.toFixed(2)}
                     {form.fullName2 && (
                       <span className="text-xs text-gray-500 ml-1">
-                        (${JOINING_FEE_PER_MEMBER} × 2 members)
+                        (${ADMIN_FEE_PER_MEMBER} × 2 members)
                       </span>
                     )}
                   </span>
@@ -1068,21 +1069,21 @@ export default function HakaruRSAMembership() {
                     {form.fullName2 && <span className="text-xs text-gray-500 ml-1">(×2 members)</span>}
                   </span>
                 </div>
-                {joiningFee > 0 && (
+                {adminFee > 0 && (
                   <div className="flex justify-between items-center p-4 border-b border-gray-100">
                     <span className="text-sm text-gray-600">
-                      Joining fee
+                      {ADMIN_FEE_LABEL}
                       {form.fullName2 ? (
                         <span className="ml-1 text-xs text-gray-500">
-                          (${JOINING_FEE_PER_MEMBER} × 2 members)
+                          (${ADMIN_FEE_PER_MEMBER} × 2 members)
                         </span>
                       ) : (
                         <span className="ml-1 text-xs text-gray-500">
-                          (${JOINING_FEE_PER_MEMBER} per new member)
+                          (${ADMIN_FEE_PER_MEMBER} per member)
                         </span>
                       )}
                     </span>
-                    <span className="font-bold text-rsa-navy">${joiningFee.toFixed(2)}</span>
+                    <span className="font-bold text-rsa-navy">${adminFee.toFixed(2)}</span>
                   </div>
                 )}
                 <div className="p-4 border-b border-gray-100">
