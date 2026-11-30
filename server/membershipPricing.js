@@ -3,14 +3,13 @@
  * Keep in sync with ../shared/membershipPricing.js
  *
  * Half-price seasonal promo is permanently disabled (ended 30 Nov 2026 NZ).
- * Online applications and renewals add a $10 admin fee per member when the
- * membership type has a non-zero fee. $0 types (Over 90s, Life Member) stay free.
+ * AGM fee increase: Returned & Service / Associate are $50/year.
  * Life Member is not offered on online new applications (still valid for renewals/legacy).
  */
 
 export const BASE_MEMBERSHIP_FEES = Object.freeze({
-  'Returned & Service': 40,
-  'Associate (Non-Military)': 40,
+  'Returned & Service': 50,
+  'Associate (Non-Military)': 50,
   'Youth (Under 18)': 10,
   'Over 80s': 10,
   'Over 90s': 0,
@@ -21,15 +20,6 @@ export const BASE_MEMBERSHIP_FEES = Object.freeze({
 export const ONLINE_APPLICATION_MEMBERSHIP_TYPES = Object.freeze(
   Object.keys(BASE_MEMBERSHIP_FEES).filter((type) => type !== 'Life Member'),
 );
-
-/** $10 admin fee per member on online applications and renewals (when type fee > 0). */
-export const ADMIN_FEE_PER_MEMBER = 10;
-
-/** Display label used on forms, emails, and pricing API (apps + renewals). */
-export const ADMIN_FEE_LABEL = 'Admin fee';
-
-/** @deprecated Use ADMIN_FEE_PER_MEMBER — same value, kept for older call sites. */
-export const JOINING_FEE_PER_MEMBER = ADMIN_FEE_PER_MEMBER;
 
 export const NZ_TIME_ZONE = 'Pacific/Auckland';
 
@@ -90,41 +80,23 @@ export function getApplicantCount(formData = {}) {
   return Boolean(formData.fullName2 && String(formData.fullName2).trim()) ? 2 : 1;
 }
 
-export function getMembershipPortion(formData = {}, now = new Date()) {
+/**
+ * Expected membership/renewal fee for a form payload.
+ * Joint applications (fullName2) pay 2× the selected type fee.
+ */
+export function getExpectedMembershipFee(formData = {}, now = new Date()) {
   const type = formData.membershipType || '';
   const unit = getMembershipFee(type, now);
   return roundMoney(unit * getApplicantCount(formData));
 }
 
-/**
- * Admin fee for online applications and renewals.
- * Charged only when the membership type has a non-zero unit fee ($0 types stay free).
- */
-export function getAdminFee(formData = {}) {
-  const type = formData.membershipType || '';
-  if (!String(type).trim()) return 0;
-  const unit = getMembershipFee(type);
-  if (unit <= 0) return 0;
-  return roundMoney(ADMIN_FEE_PER_MEMBER * getApplicantCount(formData));
-}
-
-/** @deprecated Use getAdminFee — same behaviour (now includes renewals). */
-export function getJoiningFee(formData = {}, _options = {}) {
-  return getAdminFee(formData);
-}
-
-/**
- * Expected charge (membership + admin fee when applicable).
- */
-export function getExpectedMembershipFee(formData = {}, now = new Date(), _options = {}) {
-  const membership = getMembershipPortion(formData, now);
-  const admin = getAdminFee(formData);
-  return roundMoney(membership + admin);
+/** Alias used by some call sites that previously split membership vs admin. */
+export function getMembershipPortion(formData = {}, now = new Date()) {
+  return getExpectedMembershipFee(formData, now);
 }
 
 /**
  * Map public Membership-page card names (CMS) → schedule keys.
- * Used to derive displayed yearly totals from the pricing schedule.
  */
 export const PUBLIC_MEMBERSHIP_TYPE_ALIASES = Object.freeze({
   'RSA Member': 'Returned & Service',
@@ -139,14 +111,13 @@ export const PUBLIC_MEMBERSHIP_TYPE_ALIASES = Object.freeze({
 });
 
 /**
- * Yearly total for a public card / schedule type (membership + admin when applicable).
+ * Yearly price label for a public card / schedule type.
  * @returns {string|null} e.g. "$50/year", "Free", or null if type is unknown
  */
 export function getPublicYearlyPriceLabel(typeName) {
   const key = PUBLIC_MEMBERSHIP_TYPE_ALIASES[typeName] || typeName;
   if (!Object.prototype.hasOwnProperty.call(BASE_MEMBERSHIP_FEES, key)) return null;
-  const unit = getMembershipFee(key);
-  const total = unit + (unit > 0 ? ADMIN_FEE_PER_MEMBER : 0);
+  const total = getMembershipFee(key);
   if (total <= 0) return 'Free';
   return `$${total}/year`;
 }
@@ -155,10 +126,6 @@ export function getPricingSnapshot(now = new Date()) {
   return {
     promoActive: false,
     promo: null,
-    adminFeePerMember: ADMIN_FEE_PER_MEMBER,
-    adminFeeLabel: ADMIN_FEE_LABEL,
-    /** Same amount as adminFeePerMember (compat alias). */
-    joiningFeePerMember: ADMIN_FEE_PER_MEMBER,
     onlineApplicationTypes: [...ONLINE_APPLICATION_MEMBERSHIP_TYPES],
     baseFees: { ...BASE_MEMBERSHIP_FEES },
     fees: getMembershipFees(now),
@@ -183,10 +150,9 @@ export function assertNewOnlineApplicationType(formData = {}) {
 
 /**
  * Returns an Error with statusCode if submitted fee does not match schedule.
- * submittedFee should be the full expected charge (membership + admin fee).
  */
-export function assertSubmittedFeeMatchesSchedule(formData, submittedFee, now = new Date(), options = {}) {
-  const expected = getExpectedMembershipFee(formData, now, options);
+export function assertSubmittedFeeMatchesSchedule(formData, submittedFee, now = new Date()) {
+  const expected = getExpectedMembershipFee(formData, now);
   const got = Number(submittedFee);
   if (!Number.isFinite(got) || Math.abs(got - expected) > 0.02) {
     const err = new Error(

@@ -51,8 +51,6 @@ import { pickFragment, CMS_SLUGS } from './cmsMerge.js';
 import {
   getPricingSnapshot,
   getExpectedMembershipFee,
-  getMembershipPortion,
-  getAdminFee,
   assertSubmittedFeeMatchesSchedule,
   assertNewOnlineApplicationType,
 } from './membershipPricing.js';
@@ -451,7 +449,7 @@ const sendDonationEmails = async (formData, transactionRef, paidAt) => {
 // Send membership application emails (to applicant and admin)
 const sendMembershipEmails = async (formData, transactionRef) => {
   try {
-    const { fullName, fullName2, email, membershipType, fee, adminFee, donation, total, mailingAddress, mailingTown, mailingPostCode } = formData;
+    const { fullName, fullName2, email, membershipType, fee, donation, total, mailingAddress, mailingTown, mailingPostCode } = formData;
 
     // Send confirmation to applicant
     const confirmationEmail = createMembershipConfirmationEmail({
@@ -460,7 +458,6 @@ const sendMembershipEmails = async (formData, transactionRef) => {
       email,
       membershipType,
       fee,
-      adminFee,
       donation,
       total,
       transactionRef,
@@ -474,7 +471,6 @@ const sendMembershipEmails = async (formData, transactionRef) => {
     const adminEmail = createAdminMembershipEmail({
       ...formData,
       fee,
-      adminFee,
       donation,
       total,
       transactionRef,
@@ -488,7 +484,7 @@ const sendMembershipEmails = async (formData, transactionRef) => {
 // Send renewal confirmation emails (to member and admin)
 const sendRenewalEmails = async (formData, transactionRef) => {
   try {
-    const { fullName, email, membershipType, fee, adminFee, donation, total, mailingAddress, mailingTown, mailingPostCode } = formData;
+    const { fullName, email, membershipType, fee, donation, total, mailingAddress, mailingTown, mailingPostCode } = formData;
 
     // Send confirmation to member
     const confirmationEmail = createRenewalConfirmationEmail({
@@ -496,7 +492,6 @@ const sendRenewalEmails = async (formData, transactionRef) => {
       email,
       membershipType,
       fee,
-      adminFee,
       donation,
       total,
       transactionRef,
@@ -510,7 +505,6 @@ const sendRenewalEmails = async (formData, transactionRef) => {
     const adminEmail = createAdminRenewalEmail({
       ...formData,
       fee,
-      adminFee,
       donation,
       total,
       transactionRef,
@@ -538,7 +532,7 @@ app.get('/api/membership/status/:txnRef', (req, res) => {
   });
 });
 
-// GET /api/membership/pricing — current fee schedule (incl. admin fee)
+// GET /api/membership/pricing — current fee schedule
 app.get('/api/membership/pricing', (_req, res) => {
   res.json({ success: true, ...getPricingSnapshot() });
 });
@@ -618,8 +612,6 @@ app.post('/api/membership/update-payment', async (req, res) => {
     }
 
     const donationAmt = Number.parseFloat(formData?.donation) || 0;
-    const membershipPortion = getMembershipPortion(formData || {});
-    const adminFeeAmt = getAdminFee(formData || {});
     const expectedFee = getExpectedMembershipFee(formData || {});
     const expectedTotal = Math.round((expectedFee + donationAmt) * 100) / 100;
 
@@ -658,8 +650,7 @@ app.post('/api/membership/update-payment', async (req, res) => {
             membership.donation != null ? Number(membership.donation) : donationAmt;
           await sendMembershipEmails({
             ...formData,
-            fee: membershipPortion,
-            adminFee: adminFeeAmt,
+            fee: expectedFee,
             donation: paidDonation,
             total: paidTotal,
           }, txnRef);
@@ -775,8 +766,6 @@ app.post('/api/renewal/update-payment', async (req, res) => {
       });
     }
 
-    const membershipPortion = getMembershipPortion(formData || {});
-    const adminFeeAmt = getAdminFee(formData || {});
     const expectedFee = getExpectedMembershipFee(formData || {});
     const donationAmt = Number.parseFloat(donation) || 0;
     const computedTotal = Math.round((expectedFee + donationAmt) * 100) / 100;
@@ -807,8 +796,7 @@ app.post('/api/renewal/update-payment', async (req, res) => {
         await sendRenewalEmails(
           {
             ...(formData || {}),
-            fee: membershipPortion,
-            adminFee: adminFeeAmt,
+            fee: expectedFee,
             donation: donationAmt,
             total: paymentData.total,
           },

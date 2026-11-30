@@ -6,9 +6,6 @@ import {
   BASE_MEMBERSHIP_FEES,
   getMembershipFee,
   getOnlineApplicationFees,
-  getAdminFee,
-  ADMIN_FEE_PER_MEMBER,
-  ADMIN_FEE_LABEL,
 } from "../../shared/membershipPricing.js";
 import { FeeDisplay } from "../components/MembershipPromoBanner";
 
@@ -443,8 +440,7 @@ export default function HakaruRSAMembership() {
   const membershipFees = useMemo(() => getOnlineApplicationFees(), []);
   const unitFee = getMembershipFee(form.membershipType);
   const fee = form.fullName2 ? unitFee * 2 : unitFee;
-  const adminFee = getAdminFee(form);
-  const total = fee + adminFee + (parseFloat(form.donation) || 0);
+  const total = fee + (parseFloat(form.donation) || 0);
 
   const displayStep = step > 2 && !isReturned ? step - 1 : step;
   const displayTotal = isReturned ? steps.length : steps.length - 1;
@@ -456,9 +452,8 @@ export default function HakaruRSAMembership() {
       membership_type: form.membershipType || "",
       applicant_email: form.email || "",
       fee_nzd: String(fee),
-      admin_fee_nzd: String(adminFee),
     };
-  }, [form.membershipType, form.email, fee, adminFee]);
+  }, [form.membershipType, form.email, fee]);
 
   const serviceYearOptions = useMemo(() => buildServiceYearList(), []);
 
@@ -580,19 +575,6 @@ export default function HakaruRSAMembership() {
                   {form.fullName2 && <span className="text-xs text-gray-500 ml-1">(×2 members)</span>}
                 </span>
               </div>
-              {adminFee > 0 && (
-                <div className="flex justify-between py-1 border-b border-green-200">
-                  <span>{ADMIN_FEE_LABEL}</span>
-                  <span className="font-semibold">
-                    ${adminFee.toFixed(2)}
-                    {form.fullName2 && (
-                      <span className="text-xs text-gray-500 ml-1">
-                        (${ADMIN_FEE_PER_MEMBER} × 2 members)
-                      </span>
-                    )}
-                  </span>
-                </div>
-              )}
               {parseFloat(form.donation) > 0 && (
                 <div className="flex justify-between py-1 border-b border-green-200">
                   <span>Donation</span>
@@ -1069,23 +1051,6 @@ export default function HakaruRSAMembership() {
                     {form.fullName2 && <span className="text-xs text-gray-500 ml-1">(×2 members)</span>}
                   </span>
                 </div>
-                {adminFee > 0 && (
-                  <div className="flex justify-between items-center p-4 border-b border-gray-100">
-                    <span className="text-sm text-gray-600">
-                      {ADMIN_FEE_LABEL}
-                      {form.fullName2 ? (
-                        <span className="ml-1 text-xs text-gray-500">
-                          (${ADMIN_FEE_PER_MEMBER} × 2 members)
-                        </span>
-                      ) : (
-                        <span className="ml-1 text-xs text-gray-500">
-                          (${ADMIN_FEE_PER_MEMBER} per member)
-                        </span>
-                      )}
-                    </span>
-                    <span className="font-bold text-rsa-navy">${adminFee.toFixed(2)}</span>
-                  </div>
-                )}
                 <div className="p-4 border-b border-gray-100">
                   <label className={labelClass}>Additional Donation (optional)</label>
                   <div className="flex items-center gap-2">

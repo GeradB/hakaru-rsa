@@ -7,9 +7,6 @@ import {
   BASE_MEMBERSHIP_FEES,
   getMembershipFee,
   getMembershipFees,
-  getAdminFee,
-  ADMIN_FEE_PER_MEMBER,
-  ADMIN_FEE_LABEL,
 } from '../../shared/membershipPricing.js';
 import { FeeDisplay } from '../components/MembershipPromoBanner';
 
@@ -402,9 +399,7 @@ export default function HakaruRSARenewal() {
   }, [debouncedPhysicalSearch, searchPhysicalAddress]);
 
   const membershipFees = useMemo(() => getMembershipFees(), []);
-  const membershipFee = getMembershipFee(form.membershipType);
-  const adminFee = getAdminFee(form);
-  const fee = membershipFee + adminFee;
+  const fee = getMembershipFee(form.membershipType);
   const donationAmount = Number.isFinite(Number(form.donation)) ? Number(form.donation) : 0;
   const total = useMemo(() => fee + (donationAmount > 0 ? donationAmount : 0), [fee, donationAmount]);
 
@@ -418,10 +413,9 @@ export default function HakaruRSARenewal() {
       flow: "membership_renewal",
       membership_type: form.membershipType || "",
       applicant_email: form.email || "",
-      fee_nzd: String(membershipFee),
-      admin_fee_nzd: String(adminFee),
+      fee_nzd: String(fee),
     };
-  }, [form.membershipType, form.email, membershipFee, adminFee]);
+  }, [form.membershipType, form.email, fee]);
 
   const handleStripePaid = useCallback(async (paymentIntent) => {
     const apiUrl =
@@ -490,14 +484,8 @@ export default function HakaruRSARenewal() {
               </div>
               <div className="flex justify-between py-1 border-b border-green-200">
                 <span>Renewal fee</span>
-                <span className="font-semibold">${membershipFee.toFixed(2)}</span>
+                <span className="font-semibold">${fee.toFixed(2)}</span>
               </div>
-              {adminFee > 0 && (
-                <div className="flex justify-between py-1 border-b border-green-200">
-                  <span>{ADMIN_FEE_LABEL}</span>
-                  <span className="font-semibold">${adminFee.toFixed(2)}</span>
-                </div>
-              )}
               {donationAmount > 0 && (
                 <div className="flex justify-between py-1 border-b border-green-200">
                   <span>Donation</span>
@@ -827,19 +815,8 @@ export default function HakaruRSARenewal() {
             <div className="bg-white border-2 border-gray-200 rounded-lg overflow-hidden">
               <div className="flex justify-between items-center p-4 border-b border-gray-100">
                 <span className="text-gray-700 font-bold">Renewal fee</span>
-                <span className="text-rsa-navy font-bold">${membershipFee.toFixed(2)}</span>
+                <span className="text-rsa-navy font-bold">${fee.toFixed(2)}</span>
               </div>
-              {adminFee > 0 && (
-                <div className="flex justify-between items-center p-4 border-b border-gray-100">
-                  <span className="text-gray-700 font-bold">
-                    {ADMIN_FEE_LABEL}
-                    <span className="ml-1 text-xs font-normal text-gray-500">
-                      (${ADMIN_FEE_PER_MEMBER} per member)
-                    </span>
-                  </span>
-                  <span className="text-rsa-navy font-bold">${adminFee.toFixed(2)}</span>
-                </div>
-              )}
               <div className="flex justify-between items-center p-4 border-b border-gray-100">
                 <span className="text-gray-700 font-bold">Donation</span>
                 <span className="text-rsa-navy font-bold">${(donationAmount > 0 ? donationAmount : 0).toFixed(2)}</span>
