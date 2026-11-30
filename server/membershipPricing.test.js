@@ -3,13 +3,17 @@ import assert from 'node:assert/strict';
 import {
   getMembershipFee,
   getMembershipPortion,
+  getAdminFee,
   getJoiningFee,
   getExpectedMembershipFee,
   getOnlineApplicationFees,
+  getPricingSnapshot,
+  getPublicYearlyPriceLabel,
   isHalfPricePromoActive,
   assertSubmittedFeeMatchesSchedule,
   assertNewOnlineApplicationType,
-  JOINING_FEE_PER_MEMBER,
+  ADMIN_FEE_PER_MEMBER,
+  ADMIN_FEE_LABEL,
   BASE_MEMBERSHIP_FEES,
   ONLINE_APPLICATION_MEMBERSHIP_TYPES,
 } from './membershipPricing.js';
@@ -56,62 +60,70 @@ describe('standard membership fees', () => {
   });
 });
 
-describe('joining fee on new applications', () => {
+describe('admin fee on new applications', () => {
   it('charges $10 for a single new applicant with a paid type', () => {
     const form = { membershipType: 'Returned & Service' };
-    assert.equal(JOINING_FEE_PER_MEMBER, 10);
+    assert.equal(ADMIN_FEE_PER_MEMBER, 10);
+    assert.equal(ADMIN_FEE_LABEL, 'Admin fee');
+    assert.equal(getAdminFee(form), 10);
     assert.equal(getJoiningFee(form), 10);
     assert.equal(getMembershipPortion(form), 40);
     assert.equal(getExpectedMembershipFee(form), 50);
   });
 
-  it('charges $20 joining for a joint new application (two members)', () => {
+  it('charges $20 admin fee for a joint new application (two members)', () => {
     const form = {
       membershipType: 'Associate (Non-Military)',
       fullName2: 'Jane Doe',
     };
-    assert.equal(getJoiningFee(form), 20);
+    assert.equal(getAdminFee(form), 20);
     assert.equal(getMembershipPortion(form), 80);
     assert.equal(getExpectedMembershipFee(form), 100);
   });
 
-  it('keeps $0 types completely free (no joining fee)', () => {
-    assert.equal(getJoiningFee({ membershipType: 'Over 90s' }), 0);
+  it('keeps $0 types completely free (no admin fee)', () => {
+    assert.equal(getAdminFee({ membershipType: 'Over 90s' }), 0);
     assert.equal(getExpectedMembershipFee({ membershipType: 'Over 90s' }), 0);
-    assert.equal(getJoiningFee({ membershipType: 'Life Member' }), 0);
+    assert.equal(getAdminFee({ membershipType: 'Life Member' }), 0);
     assert.equal(getExpectedMembershipFee({ membershipType: 'Life Member' }), 0);
   });
 
-  it('joint Over 90s stays $0 (no joining fee)', () => {
+  it('joint Over 90s stays $0 (no admin fee)', () => {
     const form = { membershipType: 'Over 90s', fullName2: 'Partner' };
-    assert.equal(getJoiningFee(form), 0);
+    assert.equal(getAdminFee(form), 0);
     assert.equal(getMembershipPortion(form), 0);
     assert.equal(getExpectedMembershipFee(form), 0);
   });
 
-  it('still charges joining on Youth / Over 80s (non-zero fee types)', () => {
+  it('still charges admin fee on Youth / Over 80s (non-zero fee types)', () => {
     assert.equal(getExpectedMembershipFee({ membershipType: 'Youth (Under 18)' }), 20);
     assert.equal(getExpectedMembershipFee({ membershipType: 'Over 80s' }), 20);
   });
 });
 
-describe('joining fee on renewals', () => {
-  it('does not charge joining fee when isRenewal is true', () => {
-    const form = { membershipType: 'Returned & Service', fullName2: 'Jane Doe' };
-    assert.equal(getJoiningFee(form, { isRenewal: true }), 0);
-    assert.equal(getExpectedMembershipFee(form, new Date(), { isRenewal: true }), 80);
+describe('admin fee on renewals', () => {
+  it('charges $10 admin fee on a single paid-type renewal', () => {
+    const form = { membershipType: 'Returned & Service' };
+    assert.equal(getAdminFee(form), 10);
+    assert.equal(getExpectedMembershipFee(form), 50);
   });
 
-  it('single renewal is membership fee only', () => {
-    const form = { membershipType: 'Youth (Under 18)' };
-    assert.equal(getExpectedMembershipFee(form, new Date(), { isRenewal: true }), 10);
+  it('charges $20 admin fee for a joint renewal (two members)', () => {
+    const form = {
+      membershipType: 'Associate (Non-Military)',
+      fullName2: 'Jane Doe',
+    };
+    assert.equal(getAdminFee(form), 20);
+    assert.equal(getExpectedMembershipFee(form), 100);
   });
 
-  it('Life Member renewal remains free', () => {
-    assert.equal(
-      getExpectedMembershipFee({ membershipType: 'Life Member' }, new Date(), { isRenewal: true }),
-      0,
-    );
+  it('Youth renewal is membership + admin', () => {
+    assert.equal(getExpectedMembershipFee({ membershipType: 'Youth (Under 18)' }), 20);
+  });
+
+  it('Over 90s and Life Member renewals stay free', () => {
+    assert.equal(getExpectedMembershipFee({ membershipType: 'Over 90s' }), 0);
+    assert.equal(getExpectedMembershipFee({ membershipType: 'Life Member' }), 0);
   });
 });
 
@@ -137,8 +149,32 @@ describe('online application types', () => {
   });
 });
 
+describe('pricing snapshot', () => {
+  it('exposes admin fee amount and label', () => {
+    const snap = getPricingSnapshot();
+    assert.equal(snap.adminFeePerMember, 10);
+    assert.equal(snap.adminFeeLabel, 'Admin fee');
+    assert.equal(snap.joiningFeePerMember, 10);
+    assert.equal(snap.promoActive, false);
+  });
+});
+
+describe('public membership card prices', () => {
+  it('shows totals including admin fee for paid CMS card names', () => {
+    assert.equal(getPublicYearlyPriceLabel('RSA Member'), '$50/year');
+    assert.equal(getPublicYearlyPriceLabel('Associate Member'), '$50/year');
+    assert.equal(getPublicYearlyPriceLabel('Youth (Under 18)'), '$20/year');
+    assert.equal(getPublicYearlyPriceLabel('Over 80s'), '$20/year');
+  });
+
+  it('keeps free types free', () => {
+    assert.equal(getPublicYearlyPriceLabel('Over 90s'), 'Free');
+    assert.equal(getPublicYearlyPriceLabel('Life Member'), 'Free');
+  });
+});
+
 describe('assertSubmittedFeeMatchesSchedule', () => {
-  it('accepts matching new-application fee (membership + joining)', () => {
+  it('accepts matching new-application fee (membership + admin)', () => {
     const err = assertSubmittedFeeMatchesSchedule(
       { membershipType: 'Returned & Service' },
       50,
@@ -146,7 +182,7 @@ describe('assertSubmittedFeeMatchesSchedule', () => {
     assert.equal(err, null);
   });
 
-  it('accepts matching joint new-application fee', () => {
+  it('accepts matching joint fee', () => {
     const err = assertSubmittedFeeMatchesSchedule(
       { membershipType: 'Associate (Non-Military)', fullName2: 'Jane Doe' },
       100,
@@ -162,7 +198,7 @@ describe('assertSubmittedFeeMatchesSchedule', () => {
     assert.equal(err, null);
   });
 
-  it('rejects fee that omits joining fee on new applications', () => {
+  it('rejects fee that omits admin fee', () => {
     const err = assertSubmittedFeeMatchesSchedule(
       { membershipType: 'Returned & Service' },
       40,
@@ -172,25 +208,21 @@ describe('assertSubmittedFeeMatchesSchedule', () => {
     assert.equal(err.expectedFee, 50);
   });
 
-  it('accepts renewal fee without joining fee', () => {
+  it('accepts renewal fee that includes admin fee', () => {
     const err = assertSubmittedFeeMatchesSchedule(
       { membershipType: 'Returned & Service' },
-      40,
-      new Date(),
-      { isRenewal: true },
+      50,
     );
     assert.equal(err, null);
   });
 
-  it('rejects wrong renewal fee', () => {
+  it('rejects renewal fee that omits admin fee', () => {
     const err = assertSubmittedFeeMatchesSchedule(
-      { membershipType: 'Returned & Service' },
-      50,
-      new Date(),
-      { isRenewal: true },
+      { membershipType: 'Youth (Under 18)' },
+      10,
     );
     assert.ok(err);
     assert.equal(err.statusCode, 400);
-    assert.equal(err.expectedFee, 40);
+    assert.equal(err.expectedFee, 20);
   });
 });
