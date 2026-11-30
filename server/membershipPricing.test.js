@@ -30,8 +30,8 @@ describe('standard membership fees (AGM schedule)', () => {
   it('matches the published schedule', () => {
     assert.equal(getMembershipFee('Returned & Service'), 50);
     assert.equal(getMembershipFee('Associate (Non-Military)'), 50);
-    assert.equal(getMembershipFee('Youth (Under 18)'), 10);
-    assert.equal(getMembershipFee('Over 80s'), 10);
+    assert.equal(getMembershipFee('Youth (Under 18)'), 20);
+    assert.equal(getMembershipFee('Over 80s'), 20);
     assert.equal(getMembershipFee('Over 90s'), 0);
     assert.equal(getMembershipFee('Life Member'), 0);
   });
@@ -39,8 +39,8 @@ describe('standard membership fees (AGM schedule)', () => {
   it('exposes BASE_MEMBERSHIP_FEES matching the schedule', () => {
     assert.equal(BASE_MEMBERSHIP_FEES['Returned & Service'], 50);
     assert.equal(BASE_MEMBERSHIP_FEES['Associate (Non-Military)'], 50);
-    assert.equal(BASE_MEMBERSHIP_FEES['Youth (Under 18)'], 10);
-    assert.equal(BASE_MEMBERSHIP_FEES['Over 80s'], 10);
+    assert.equal(BASE_MEMBERSHIP_FEES['Youth (Under 18)'], 20);
+    assert.equal(BASE_MEMBERSHIP_FEES['Over 80s'], 20);
     assert.equal(BASE_MEMBERSHIP_FEES['Over 90s'], 0);
     assert.equal(BASE_MEMBERSHIP_FEES['Life Member'], 0);
   });
@@ -49,7 +49,7 @@ describe('standard membership fees (AGM schedule)', () => {
 describe('getExpectedMembershipFee', () => {
   it('charges full fee for a single applicant', () => {
     assert.equal(getExpectedMembershipFee({ membershipType: 'Returned & Service' }), 50);
-    assert.equal(getExpectedMembershipFee({ membershipType: 'Youth (Under 18)' }), 10);
+    assert.equal(getExpectedMembershipFee({ membershipType: 'Youth (Under 18)' }), 20);
   });
 
   it('doubles for joint application', () => {
@@ -108,8 +108,8 @@ describe('public membership card prices', () => {
   it('shows schedule fees for CMS card names', () => {
     assert.equal(getPublicYearlyPriceLabel('RSA Member'), '$50/year');
     assert.equal(getPublicYearlyPriceLabel('Associate Member'), '$50/year');
-    assert.equal(getPublicYearlyPriceLabel('Youth (Under 18)'), '$10/year');
-    assert.equal(getPublicYearlyPriceLabel('Over 80s'), '$10/year');
+    assert.equal(getPublicYearlyPriceLabel('Youth (Under 18)'), '$20/year');
+    assert.equal(getPublicYearlyPriceLabel('Over 80s'), '$20/year');
   });
 
   it('keeps free types free', () => {
