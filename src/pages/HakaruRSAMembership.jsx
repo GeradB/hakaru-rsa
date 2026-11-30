@@ -5,10 +5,11 @@ import { getStripe } from "../lib/stripe";
 import {
   BASE_MEMBERSHIP_FEES,
   getMembershipFee,
-  getMembershipFees,
-  isHalfPricePromoActive,
+  getOnlineApplicationFees,
+  getJoiningFee,
+  JOINING_FEE_PER_MEMBER,
 } from "../../shared/membershipPricing.js";
-import MembershipPromoBanner, { FeeDisplay } from "../components/MembershipPromoBanner";
+import { FeeDisplay } from "../components/MembershipPromoBanner";
 
 const steps = [
   "Personal Details",
@@ -437,12 +438,12 @@ export default function HakaruRSAMembership() {
   }, [debouncedPhysicalSearch, fetchAddressSuggestions]);
 
   const isReturned = form.membershipType === "Returned & Service";
-  const membershipFees = useMemo(() => getMembershipFees(), []);
-  const promoActive = isHalfPricePromoActive();
+  // Life Member is not offered on online new applications (renewals/legacy still support it).
+  const membershipFees = useMemo(() => getOnlineApplicationFees(), []);
   const unitFee = getMembershipFee(form.membershipType);
-  const unitBaseFee = BASE_MEMBERSHIP_FEES[form.membershipType] || 0;
   const fee = form.fullName2 ? unitFee * 2 : unitFee;
-  const total = fee + (parseFloat(form.donation) || 0);
+  const joiningFee = getJoiningFee(form);
+  const total = fee + joiningFee + (parseFloat(form.donation) || 0);
 
   const displayStep = step > 2 && !isReturned ? step - 1 : step;
   const displayTotal = isReturned ? steps.length : steps.length - 1;
@@ -453,10 +454,10 @@ export default function HakaruRSAMembership() {
       flow: "membership_application",
       membership_type: form.membershipType || "",
       applicant_email: form.email || "",
-      promo: promoActive ? "half-price-oct-dec" : "",
       fee_nzd: String(fee),
+      joining_fee_nzd: String(joiningFee),
     };
-  }, [form.membershipType, form.email, promoActive, fee]);
+  }, [form.membershipType, form.email, fee, joiningFee]);
 
   const serviceYearOptions = useMemo(() => buildServiceYearList(), []);
 
@@ -578,6 +579,19 @@ export default function HakaruRSAMembership() {
                   {form.fullName2 && <span className="text-xs text-gray-500 ml-1">(×2 members)</span>}
                 </span>
               </div>
+              {joiningFee > 0 && (
+                <div className="flex justify-between py-1 border-b border-green-200">
+                  <span>Joining fee</span>
+                  <span className="font-semibold">
+                    ${joiningFee.toFixed(2)}
+                    {form.fullName2 && (
+                      <span className="text-xs text-gray-500 ml-1">
+                        (${JOINING_FEE_PER_MEMBER} × 2 members)
+                      </span>
+                    )}
+                  </span>
+                </div>
+              )}
               {parseFloat(form.donation) > 0 && (
                 <div className="flex justify-between py-1 border-b border-green-200">
                   <span>Donation</span>
@@ -619,8 +633,6 @@ export default function HakaruRSAMembership() {
               <div className="h-2 bg-rsa-gold rounded-full transition-all duration-500" style={{ width: `${progress}%` }} />
             </div>
           </div>
-
-          <MembershipPromoBanner />
 
         {/* STEP 0 — Personal Details */}
         {step === 0 && (
@@ -1050,26 +1062,29 @@ export default function HakaruRSAMembership() {
                   <span className="font-bold text-rsa-navy">{form.membershipType || "—"}</span>
                 </div>
                 <div className="flex justify-between items-center p-4 border-b border-gray-100">
-                  <span className="text-sm text-gray-600">
-                    Membership fee
-                    {promoActive ? (
-                      <span className="ml-2 text-xs font-bold uppercase tracking-wide text-rsa-red">
-                        Half price
-                      </span>
-                    ) : null}
-                  </span>
-                  <span className="font-bold text-rsa-navy inline-flex items-baseline gap-2">
-                    {promoActive && unitBaseFee > 0 ? (
-                      <span className="text-sm font-semibold text-gray-400 line-through">
-                        ${(form.fullName2 ? unitBaseFee * 2 : unitBaseFee).toFixed(2)}
-                      </span>
-                    ) : null}
-                    <span>
-                      ${fee.toFixed(2)}
-                      {form.fullName2 && <span className="text-xs text-gray-500 ml-1">(×2 members)</span>}
-                    </span>
+                  <span className="text-sm text-gray-600">Membership fee</span>
+                  <span className="font-bold text-rsa-navy">
+                    ${fee.toFixed(2)}
+                    {form.fullName2 && <span className="text-xs text-gray-500 ml-1">(×2 members)</span>}
                   </span>
                 </div>
+                {joiningFee > 0 && (
+                  <div className="flex justify-between items-center p-4 border-b border-gray-100">
+                    <span className="text-sm text-gray-600">
+                      Joining fee
+                      {form.fullName2 ? (
+                        <span className="ml-1 text-xs text-gray-500">
+                          (${JOINING_FEE_PER_MEMBER} × 2 members)
+                        </span>
+                      ) : (
+                        <span className="ml-1 text-xs text-gray-500">
+                          (${JOINING_FEE_PER_MEMBER} per new member)
+                        </span>
+                      )}
+                    </span>
+                    <span className="font-bold text-rsa-navy">${joiningFee.toFixed(2)}</span>
+                  </div>
+                )}
                 <div className="p-4 border-b border-gray-100">
                   <label className={labelClass}>Additional Donation (optional)</label>
                   <div className="flex items-center gap-2">

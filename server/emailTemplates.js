@@ -289,12 +289,14 @@ export function createAdminDonationEmail(data) {
  * Generate membership application confirmation for applicant
  */
 export function createMembershipConfirmationEmail(data) {
-  const { fullName, fullName2, email, membershipType, fee, donation, total, transactionRef, mailingAddress, mailingTown, mailingPostCode } = data;
+  const { fullName, fullName2, email, membershipType, fee, joiningFee, donation, total, transactionRef, mailingAddress, mailingTown, mailingPostCode } = data;
 
   const displayFee = formatMoney(fee);
+  const displayJoiningFee = formatMoney(joiningFee);
   const displayDonation = formatMoney(donation);
   const displayTotal = formatMoney(total);
   const applicantName = fullName2 ? `${fullName} & ${fullName2}` : fullName;
+  const joiningFeeAmount = Number.parseFloat(joiningFee) || 0;
 
   return {
     subject: `Membership Application Received - Hakaru & Districts Memorial RSA`,
@@ -367,6 +369,13 @@ export function createMembershipConfirmationEmail(data) {
                 <span style="${baseStyles.rowValue}">$${displayFee} NZD</span>
               </div>
 
+              ${joiningFeeAmount > 0 ? `
+                <div style="${baseStyles.row}">
+                  <span style="${baseStyles.rowLabel}">Joining Fee</span>
+                  <span style="${baseStyles.rowValue}">$${displayJoiningFee} NZD</span>
+                </div>
+              ` : ''}
+
               ${parseFloat(donation) > 0 ? `
                 <div style="${baseStyles.row}">
                   <span style="${baseStyles.rowLabel}">Additional Donation</span>
@@ -426,13 +435,15 @@ export function createAdminMembershipEmail(data) {
     serviceName, serviceDob, servicesBranch, serviceType, tradeCorp,
     serviceNumber, rank, confirmationMilitary, yearEnlisted, yearDischarged, wherServed,
     nominatedBy, secondedBy,
-    fee, donation, total, transactionRef
+    fee, joiningFee, donation, total, transactionRef
   } = data;
 
   const displayFee = formatMoney(fee);
+  const displayJoiningFee = formatMoney(joiningFee);
   const displayDonation = formatMoney(donation);
   const displayTotal = formatMoney(total);
   const applicantName = fullName2 ? `${fullName} & ${fullName2}` : fullName;
+  const joiningFeeAmount = Number.parseFloat(joiningFee) || 0;
 
   return {
     subject: `New Membership Application: ${applicantName} (${membershipType})`,
@@ -642,6 +653,13 @@ export function createAdminMembershipEmail(data) {
                 <span style="${baseStyles.rowLabel}">Membership Fee</span>
                 <span style="${baseStyles.rowValue}">$${displayFee} NZD</span>
               </div>
+
+              ${joiningFeeAmount > 0 ? `
+                <div style="${baseStyles.row}">
+                  <span style="${baseStyles.rowLabel}">Joining Fee</span>
+                  <span style="${baseStyles.rowValue}">$${displayJoiningFee} NZD</span>
+                </div>
+              ` : ''}
 
               ${parseFloat(donation) > 0 ? `
                 <div style="${baseStyles.row}">

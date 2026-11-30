@@ -51,7 +51,10 @@ import { pickFragment, CMS_SLUGS } from './cmsMerge.js';
 import {
   getPricingSnapshot,
   getExpectedMembershipFee,
+  getMembershipPortion,
+  getJoiningFee,
   assertSubmittedFeeMatchesSchedule,
+  assertNewOnlineApplicationType,
 } from './membershipPricing.js';
 import {
   getMergedSiteContentSafe,
@@ -448,7 +451,7 @@ const sendDonationEmails = async (formData, transactionRef, paidAt) => {
 // Send membership application emails (to applicant and admin)
 const sendMembershipEmails = async (formData, transactionRef) => {
   try {
-    const { fullName, fullName2, email, membershipType, fee, donation, total, mailingAddress, mailingTown, mailingPostCode } = formData;
+    const { fullName, fullName2, email, membershipType, fee, joiningFee, donation, total, mailingAddress, mailingTown, mailingPostCode } = formData;
 
     // Send confirmation to applicant
     const confirmationEmail = createMembershipConfirmationEmail({
@@ -457,6 +460,7 @@ const sendMembershipEmails = async (formData, transactionRef) => {
       email,
       membershipType,
       fee,
+      joiningFee,
       donation,
       total,
       transactionRef,
@@ -469,6 +473,10 @@ const sendMembershipEmails = async (formData, transactionRef) => {
     // Send admin notification
     const adminEmail = createAdminMembershipEmail({
       ...formData,
+      fee,
+      joiningFee,
+      donation,
+      total,
       transactionRef,
     });
     await sendEmail(getAdminNotificationRecipients(), adminEmail.subject, adminEmail.html);
@@ -530,7 +538,7 @@ app.get('/api/membership/status/:txnRef', (req, res) => {
   });
 });
 
-// GET /api/membership/pricing — current fee schedule (incl. seasonal promo)
+// GET /api/membership/pricing — current fee schedule (joining fee on new apps)
 app.get('/api/membership/pricing', (_req, res) => {
   res.json({ success: true, ...getPricingSnapshot() });
 });
@@ -543,6 +551,11 @@ app.post('/api/membership/submit', async (req, res) => {
 
     if (!formData || !formData.email || !formData.fullName) {
       return res.status(400).json({ error: 'Missing required fields' });
+    }
+
+    const typeErr = assertNewOnlineApplicationType(formData);
+    if (typeErr) {
+      return res.status(typeErr.statusCode).json({ error: typeErr.message });
     }
 
     // Use database if configured, otherwise fall back to in-memory
@@ -599,7 +612,14 @@ app.post('/api/membership/update-payment', async (req, res) => {
       return res.status(400).json({ error: 'Missing membershipId' });
     }
 
+    const typeErr = assertNewOnlineApplicationType(formData || {});
+    if (typeErr) {
+      return res.status(typeErr.statusCode).json({ error: typeErr.message });
+    }
+
     const donationAmt = Number.parseFloat(formData?.donation) || 0;
+    const membershipPortion = getMembershipPortion(formData || {});
+    const joiningFeeAmt = getJoiningFee(formData || {});
     const expectedFee = getExpectedMembershipFee(formData || {});
     const expectedTotal = Math.round((expectedFee + donationAmt) * 100) / 100;
 
@@ -636,10 +656,10 @@ app.post('/api/membership/update-payment', async (req, res) => {
             membership.amount_paid != null ? Number(membership.amount_paid) : totalAmt;
           const paidDonation =
             membership.donation != null ? Number(membership.donation) : donationAmt;
-          const paidFee = expectedFee;
           await sendMembershipEmails({
             ...formData,
-            fee: paidFee,
+            fee: membershipPortion,
+            joiningFee: joiningFeeAmt,
             donation: paidDonation,
             total: paidTotal,
           }, txnRef);
@@ -703,7 +723,8 @@ app.post('/api/renewal/submit', async (req, res) => {
       return res.status(400).json({ error: 'Missing required fields' });
     }
 
-    const feeErr = assertSubmittedFeeMatchesSchedule(formData, fee);
+    const renewalOpts = { isRenewal: true };
+    const feeErr = assertSubmittedFeeMatchesSchedule(formData, fee, new Date(), renewalOpts);
     if (feeErr) {
       return res.status(feeErr.statusCode).json({
         error: feeErr.message,
@@ -712,7 +733,7 @@ app.post('/api/renewal/submit', async (req, res) => {
     }
 
     if (dbConfigured) {
-      const expectedFee = getExpectedMembershipFee(formData);
+      const expectedFee = getExpectedMembershipFee(formData, new Date(), renewalOpts);
       const donationAmt = Number.parseFloat(donation) || 0;
       const expectedTotal = Math.round((expectedFee + donationAmt) * 100) / 100;
       const renewalId = await createRenewal({
@@ -747,7 +768,8 @@ app.post('/api/renewal/update-payment', async (req, res) => {
       return res.status(400).json({ error: 'Missing renewalId' });
     }
 
-    const feeErr = assertSubmittedFeeMatchesSchedule(formData || {}, fee);
+    const renewalOpts = { isRenewal: true };
+    const feeErr = assertSubmittedFeeMatchesSchedule(formData || {}, fee, new Date(), renewalOpts);
     if (feeErr) {
       return res.status(feeErr.statusCode).json({
         error: feeErr.message,
@@ -755,7 +777,7 @@ app.post('/api/renewal/update-payment', async (req, res) => {
       });
     }
 
-    const expectedFee = getExpectedMembershipFee(formData || {});
+    const expectedFee = getExpectedMembershipFee(formData || {}, new Date(), renewalOpts);
     const donationAmt = Number.parseFloat(donation) || 0;
     const computedTotal = Math.round((expectedFee + donationAmt) * 100) / 100;
 
