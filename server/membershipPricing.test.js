@@ -5,10 +5,13 @@ import {
   getMembershipPortion,
   getJoiningFee,
   getExpectedMembershipFee,
+  getOnlineApplicationFees,
   isHalfPricePromoActive,
   assertSubmittedFeeMatchesSchedule,
+  assertNewOnlineApplicationType,
   JOINING_FEE_PER_MEMBER,
   BASE_MEMBERSHIP_FEES,
+  ONLINE_APPLICATION_MEMBERSHIP_TYPES,
 } from './membershipPricing.js';
 
 function nzDate(year, month, day, hour = 12) {
@@ -54,7 +57,7 @@ describe('standard membership fees', () => {
 });
 
 describe('joining fee on new applications', () => {
-  it('charges $10 for a single new applicant', () => {
+  it('charges $10 for a single new applicant with a paid type', () => {
     const form = { membershipType: 'Returned & Service' };
     assert.equal(JOINING_FEE_PER_MEMBER, 10);
     assert.equal(getJoiningFee(form), 10);
@@ -72,13 +75,23 @@ describe('joining fee on new applications', () => {
     assert.equal(getExpectedMembershipFee(form), 100);
   });
 
-  it('applies joining fee on low/zero membership types', () => {
+  it('keeps $0 types completely free (no joining fee)', () => {
+    assert.equal(getJoiningFee({ membershipType: 'Over 90s' }), 0);
+    assert.equal(getExpectedMembershipFee({ membershipType: 'Over 90s' }), 0);
+    assert.equal(getJoiningFee({ membershipType: 'Life Member' }), 0);
+    assert.equal(getExpectedMembershipFee({ membershipType: 'Life Member' }), 0);
+  });
+
+  it('joint Over 90s stays $0 (no joining fee)', () => {
+    const form = { membershipType: 'Over 90s', fullName2: 'Partner' };
+    assert.equal(getJoiningFee(form), 0);
+    assert.equal(getMembershipPortion(form), 0);
+    assert.equal(getExpectedMembershipFee(form), 0);
+  });
+
+  it('still charges joining on Youth / Over 80s (non-zero fee types)', () => {
     assert.equal(getExpectedMembershipFee({ membershipType: 'Youth (Under 18)' }), 20);
-    assert.equal(getExpectedMembershipFee({ membershipType: 'Over 90s' }), 10);
-    assert.equal(
-      getExpectedMembershipFee({ membershipType: 'Over 90s', fullName2: 'Partner' }),
-      20,
-    );
+    assert.equal(getExpectedMembershipFee({ membershipType: 'Over 80s' }), 20);
   });
 });
 
@@ -92,6 +105,35 @@ describe('joining fee on renewals', () => {
   it('single renewal is membership fee only', () => {
     const form = { membershipType: 'Youth (Under 18)' };
     assert.equal(getExpectedMembershipFee(form, new Date(), { isRenewal: true }), 10);
+  });
+
+  it('Life Member renewal remains free', () => {
+    assert.equal(
+      getExpectedMembershipFee({ membershipType: 'Life Member' }, new Date(), { isRenewal: true }),
+      0,
+    );
+  });
+});
+
+describe('online application types', () => {
+  it('excludes Life Member from online new-application types', () => {
+    assert.ok(!ONLINE_APPLICATION_MEMBERSHIP_TYPES.includes('Life Member'));
+    assert.ok(ONLINE_APPLICATION_MEMBERSHIP_TYPES.includes('Over 90s'));
+    assert.ok(ONLINE_APPLICATION_MEMBERSHIP_TYPES.includes('Returned & Service'));
+    const fees = getOnlineApplicationFees();
+    assert.equal(fees['Life Member'], undefined);
+    assert.equal(fees['Over 90s'], 0);
+  });
+
+  it('rejects Life Member on new online applications', () => {
+    const err = assertNewOnlineApplicationType({ membershipType: 'Life Member' });
+    assert.ok(err);
+    assert.equal(err.statusCode, 400);
+  });
+
+  it('allows other types on new online applications', () => {
+    assert.equal(assertNewOnlineApplicationType({ membershipType: 'Over 90s' }), null);
+    assert.equal(assertNewOnlineApplicationType({ membershipType: 'Returned & Service' }), null);
   });
 });
 
@@ -108,6 +150,14 @@ describe('assertSubmittedFeeMatchesSchedule', () => {
     const err = assertSubmittedFeeMatchesSchedule(
       { membershipType: 'Associate (Non-Military)', fullName2: 'Jane Doe' },
       100,
+    );
+    assert.equal(err, null);
+  });
+
+  it('accepts $0 for joint Over 90s', () => {
+    const err = assertSubmittedFeeMatchesSchedule(
+      { membershipType: 'Over 90s', fullName2: 'Partner' },
+      0,
     );
     assert.equal(err, null);
   });

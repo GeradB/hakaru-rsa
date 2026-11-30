@@ -1,7 +1,9 @@
 /**
  * Membership / renewal fee schedule (NZD).
  * Half-price seasonal promo is permanently disabled (ended 30 Nov 2026 NZ).
- * New applications (not renewals) add a $10 joining fee per applicant.
+ * New applications (not renewals) add a $10 joining fee per applicant when the
+ * membership type has a non-zero fee. $0 types (Over 90s, Life Member) stay free.
+ * Life Member is not offered on online new applications (still valid for renewals/legacy).
  */
 
 export const BASE_MEMBERSHIP_FEES = Object.freeze({
@@ -12,6 +14,11 @@ export const BASE_MEMBERSHIP_FEES = Object.freeze({
   'Over 90s': 0,
   'Life Member': 0,
 });
+
+/** Types selectable on the online NEW membership application form. */
+export const ONLINE_APPLICATION_MEMBERSHIP_TYPES = Object.freeze(
+  Object.keys(BASE_MEMBERSHIP_FEES).filter((type) => type !== 'Life Member'),
+);
 
 /** $10 joining fee charged once per new member on online applications (not renewals). */
 export const JOINING_FEE_PER_MEMBER = 10;
@@ -57,11 +64,20 @@ export function getMembershipFee(membershipType, _now = new Date()) {
   return getBaseMembershipFee(membershipType);
 }
 
-/** Map of type → current fee */
+/** Map of type → current fee (includes Life Member for renewals/legacy). */
 export function getMembershipFees(_now = new Date()) {
   const out = {};
   for (const type of Object.keys(BASE_MEMBERSHIP_FEES)) {
     out[type] = getMembershipFee(type);
+  }
+  return out;
+}
+
+/** Fees for online NEW applications only (excludes Life Member). */
+export function getOnlineApplicationFees(now = new Date()) {
+  const out = {};
+  for (const type of ONLINE_APPLICATION_MEMBERSHIP_TYPES) {
+    out[type] = getMembershipFee(type, now);
   }
   return out;
 }
@@ -82,11 +98,15 @@ export function getMembershipPortion(formData = {}, now = new Date()) {
 
 /**
  * Joining fee for new online applications only.
+ * Charged only when the membership type has a non-zero unit fee ($0 types stay free).
  * @param {{ isRenewal?: boolean }} [options]
  */
 export function getJoiningFee(formData = {}, { isRenewal = false } = {}) {
   if (isRenewal) return 0;
-  if (!(formData.membershipType && String(formData.membershipType).trim())) return 0;
+  const type = formData.membershipType || '';
+  if (!String(type).trim()) return 0;
+  const unit = getMembershipFee(type);
+  if (unit <= 0) return 0;
   return roundMoney(JOINING_FEE_PER_MEMBER * getApplicantCount(formData));
 }
 
@@ -106,6 +126,7 @@ export function getPricingSnapshot(now = new Date()) {
     promoActive: false,
     promo: null,
     joiningFeePerMember: JOINING_FEE_PER_MEMBER,
+    onlineApplicationTypes: [...ONLINE_APPLICATION_MEMBERSHIP_TYPES],
     baseFees: { ...BASE_MEMBERSHIP_FEES },
     fees: getMembershipFees(now),
   };

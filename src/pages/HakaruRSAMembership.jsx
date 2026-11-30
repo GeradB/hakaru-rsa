@@ -5,7 +5,7 @@ import { getStripe } from "../lib/stripe";
 import {
   BASE_MEMBERSHIP_FEES,
   getMembershipFee,
-  getMembershipFees,
+  getOnlineApplicationFees,
   getJoiningFee,
   JOINING_FEE_PER_MEMBER,
 } from "../../shared/membershipPricing.js";
@@ -438,7 +438,8 @@ export default function HakaruRSAMembership() {
   }, [debouncedPhysicalSearch, fetchAddressSuggestions]);
 
   const isReturned = form.membershipType === "Returned & Service";
-  const membershipFees = useMemo(() => getMembershipFees(), []);
+  // Life Member is not offered on online new applications (renewals/legacy still support it).
+  const membershipFees = useMemo(() => getOnlineApplicationFees(), []);
   const unitFee = getMembershipFee(form.membershipType);
   const fee = form.fullName2 ? unitFee * 2 : unitFee;
   const joiningFee = getJoiningFee(form);

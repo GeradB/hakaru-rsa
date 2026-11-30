@@ -54,6 +54,7 @@ import {
   getMembershipPortion,
   getJoiningFee,
   assertSubmittedFeeMatchesSchedule,
+  assertNewOnlineApplicationType,
 } from './membershipPricing.js';
 import {
   getMergedSiteContentSafe,
@@ -552,6 +553,11 @@ app.post('/api/membership/submit', async (req, res) => {
       return res.status(400).json({ error: 'Missing required fields' });
     }
 
+    const typeErr = assertNewOnlineApplicationType(formData);
+    if (typeErr) {
+      return res.status(typeErr.statusCode).json({ error: typeErr.message });
+    }
+
     // Use database if configured, otherwise fall back to in-memory
     if (dbConfigured) {
       const membershipId = await createMembership(formData);
@@ -604,6 +610,11 @@ app.post('/api/membership/update-payment', async (req, res) => {
 
     if (!membershipId) {
       return res.status(400).json({ error: 'Missing membershipId' });
+    }
+
+    const typeErr = assertNewOnlineApplicationType(formData || {});
+    if (typeErr) {
+      return res.status(typeErr.statusCode).json({ error: typeErr.message });
     }
 
     const donationAmt = Number.parseFloat(formData?.donation) || 0;
