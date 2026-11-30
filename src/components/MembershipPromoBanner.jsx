@@ -1,26 +1,4 @@
-import { HALF_PRICE_PROMO, isHalfPricePromoActive } from '../../shared/membershipPricing.js';
-
-/** Seasonal half-price notice for membership apply / renew flows. */
-export default function MembershipPromoBanner() {
-  if (!isHalfPricePromoActive()) return null;
-
-  return (
-    <div
-      className="mb-6 rounded-xl border-2 border-rsa-gold bg-rsa-gold/15 px-4 py-3 text-rsa-navy shadow-sm"
-      role="status"
-    >
-      <p className="font-heading text-lg font-bold">
-        {HALF_PRICE_PROMO.label}
-      </p>
-      <p className="text-sm text-rsa-navy/80">
-        Membership applications and renewals are half price from{' '}
-        <strong>{HALF_PRICE_PROMO.windowLabel}</strong> (NZ time). Standard
-        Returned &amp; Service / Associate fees are <strong>$20</strong> instead of $40.
-      </p>
-    </div>
-  );
-}
-
+/** Fee amount display (promo strike-through retained for compatibility; unused while promo is off). */
 export function FeeDisplay({ amount, baseAmount }) {
   const showStrike =
     Number.isFinite(baseAmount) &&
@@ -42,4 +20,9 @@ export function FeeDisplay({ amount, baseAmount }) {
       <span>${Number(amount).toFixed(2)}</span>
     </span>
   );
+}
+
+/** Half-price promo permanently disabled — always renders nothing. */
+export default function MembershipPromoBanner() {
+  return null;
 }

@@ -7,9 +7,8 @@ import {
   BASE_MEMBERSHIP_FEES,
   getMembershipFee,
   getMembershipFees,
-  isHalfPricePromoActive,
 } from '../../shared/membershipPricing.js';
-import MembershipPromoBanner, { FeeDisplay } from '../components/MembershipPromoBanner';
+import { FeeDisplay } from '../components/MembershipPromoBanner';
 
 /** Matches HakaruRSAMembership.jsx input styling */
 const inputClass =
@@ -400,9 +399,7 @@ export default function HakaruRSARenewal() {
   }, [debouncedPhysicalSearch, searchPhysicalAddress]);
 
   const membershipFees = useMemo(() => getMembershipFees(), []);
-  const promoActive = isHalfPricePromoActive();
   const fee = getMembershipFee(form.membershipType);
-  const baseFee = BASE_MEMBERSHIP_FEES[form.membershipType] ?? 0;
   const donationAmount = Number.isFinite(Number(form.donation)) ? Number(form.donation) : 0;
   const total = useMemo(() => fee + (donationAmount > 0 ? donationAmount : 0), [fee, donationAmount]);
 
@@ -416,10 +413,9 @@ export default function HakaruRSARenewal() {
       flow: "membership_renewal",
       membership_type: form.membershipType || "",
       applicant_email: form.email || "",
-      promo: promoActive ? "half-price-oct-dec" : "",
       fee_nzd: String(fee),
     };
-  }, [form.membershipType, form.email, promoActive, fee]);
+  }, [form.membershipType, form.email, fee]);
 
   const handleStripePaid = useCallback(async (paymentIntent) => {
     const apiUrl =
@@ -521,8 +517,6 @@ export default function HakaruRSARenewal() {
             Renew your Hakaru &amp; Districts Memorial RSA membership. If you have updated details, please include them below.
           </p>
         </div>
-
-        <MembershipPromoBanner />
 
         <FormSection title="Member Details">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -811,22 +805,8 @@ export default function HakaruRSARenewal() {
 
             <div className="bg-white border-2 border-gray-200 rounded-lg overflow-hidden">
               <div className="flex justify-between items-center p-4 border-b border-gray-100">
-                <span className="text-gray-700 font-bold">
-                  Renewal fee
-                  {promoActive ? (
-                    <span className="ml-2 text-xs font-bold uppercase tracking-wide text-rsa-red">
-                      Half price
-                    </span>
-                  ) : null}
-                </span>
-                <span className="text-rsa-navy font-bold inline-flex items-baseline gap-2">
-                  {promoActive && baseFee > 0 ? (
-                    <span className="text-sm font-semibold text-gray-400 line-through">
-                      ${baseFee.toFixed(2)}
-                    </span>
-                  ) : null}
-                  <span>${fee.toFixed(2)}</span>
-                </span>
+                <span className="text-gray-700 font-bold">Renewal fee</span>
+                <span className="text-rsa-navy font-bold">${fee.toFixed(2)}</span>
               </div>
               <div className="flex justify-between items-center p-4 border-b border-gray-100">
                 <span className="text-gray-700 font-bold">Donation</span>

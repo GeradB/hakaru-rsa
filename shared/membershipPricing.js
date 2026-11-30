@@ -1,6 +1,7 @@
 /**
  * Membership / renewal fee schedule (NZD).
- * Half-price promo: 1 October – 1 December (inclusive), Pacific/Auckland.
+ * Half-price seasonal promo is permanently disabled (ended 30 Nov 2026 NZ).
+ * New applications (not renewals) add a $10 joining fee per applicant.
  */
 
 export const BASE_MEMBERSHIP_FEES = Object.freeze({
@@ -12,14 +13,10 @@ export const BASE_MEMBERSHIP_FEES = Object.freeze({
   'Life Member': 0,
 });
 
-export const HALF_PRICE_PROMO = Object.freeze({
-  id: 'half-price-oct-dec',
-  label: 'Half-price membership',
-  /** Shown in UI */
-  windowLabel: '1 October – 1 December',
-  multiplier: 0.5,
-  timeZone: 'Pacific/Auckland',
-});
+/** $10 joining fee charged once per new member on online applications (not renewals). */
+export const JOINING_FEE_PER_MEMBER = 10;
+
+export const NZ_TIME_ZONE = 'Pacific/Auckland';
 
 function roundMoney(n) {
   return Math.round(Number(n) * 100) / 100;
@@ -28,7 +25,7 @@ function roundMoney(n) {
 /** @returns {{ year: number, month: number, day: number }} month 1–12 */
 export function getNzDateParts(now = new Date()) {
   const parts = new Intl.DateTimeFormat('en-NZ', {
-    timeZone: HALF_PRICE_PROMO.timeZone,
+    timeZone: NZ_TIME_ZONE,
     year: 'numeric',
     month: 'numeric',
     day: 'numeric',
@@ -42,12 +39,11 @@ export function getNzDateParts(now = new Date()) {
   };
 }
 
-/** True from 1 Oct through 1 Dec inclusive (NZ calendar date). */
-export function isHalfPricePromoActive(now = new Date()) {
-  const { month, day } = getNzDateParts(now);
-  if (month === 10) return day >= 1;
-  if (month === 11) return true;
-  if (month === 12) return day <= 1;
+/**
+ * Half-price promo permanently disabled — always false.
+ * Kept so call sites do not break; do not re-enable via date logic.
+ */
+export function isHalfPricePromoActive(_now = new Date()) {
   return false;
 }
 
@@ -56,46 +52,60 @@ export function getBaseMembershipFee(membershipType) {
   return Number.isFinite(base) ? base : 0;
 }
 
-/** Fee charged for a membership type on the given date (promo applied when active). */
-export function getMembershipFee(membershipType, now = new Date()) {
-  const base = getBaseMembershipFee(membershipType);
-  if (base <= 0) return 0;
-  if (isHalfPricePromoActive(now)) return roundMoney(base * HALF_PRICE_PROMO.multiplier);
-  return base;
+/** Fee for a membership type (standard schedule; promo disabled). */
+export function getMembershipFee(membershipType, _now = new Date()) {
+  return getBaseMembershipFee(membershipType);
 }
 
 /** Map of type → current fee */
-export function getMembershipFees(now = new Date()) {
+export function getMembershipFees(_now = new Date()) {
   const out = {};
   for (const type of Object.keys(BASE_MEMBERSHIP_FEES)) {
-    out[type] = getMembershipFee(type, now);
+    out[type] = getMembershipFee(type);
   }
   return out;
 }
 
+/** 1 for single, 2 when joint (fullName2 present). */
+export function getApplicantCount(formData = {}) {
+  return Boolean(formData.fullName2 && String(formData.fullName2).trim()) ? 2 : 1;
+}
+
 /**
- * Expected membership/renewal fee for a form payload.
- * Joint applications (fullName2) pay 2× the selected type fee.
+ * Membership portion only (type fee × applicants). No joining fee.
  */
-export function getExpectedMembershipFee(formData = {}, now = new Date()) {
+export function getMembershipPortion(formData = {}, now = new Date()) {
   const type = formData.membershipType || '';
   const unit = getMembershipFee(type, now);
-  const joint = Boolean(formData.fullName2 && String(formData.fullName2).trim());
-  return roundMoney(joint ? unit * 2 : unit);
+  return roundMoney(unit * getApplicantCount(formData));
+}
+
+/**
+ * Joining fee for new online applications only.
+ * @param {{ isRenewal?: boolean }} [options]
+ */
+export function getJoiningFee(formData = {}, { isRenewal = false } = {}) {
+  if (isRenewal) return 0;
+  if (!(formData.membershipType && String(formData.membershipType).trim())) return 0;
+  return roundMoney(JOINING_FEE_PER_MEMBER * getApplicantCount(formData));
+}
+
+/**
+ * Expected charge for membership/renewal fee schedule (membership + joining when applicable).
+ * Joint applications (fullName2) pay 2× the selected type fee (+ 2× joining on new apps).
+ * @param {{ isRenewal?: boolean }} [options] — set isRenewal:true to skip joining fee
+ */
+export function getExpectedMembershipFee(formData = {}, now = new Date(), options = {}) {
+  const membership = getMembershipPortion(formData, now);
+  const joining = getJoiningFee(formData, options);
+  return roundMoney(membership + joining);
 }
 
 export function getPricingSnapshot(now = new Date()) {
-  const promoActive = isHalfPricePromoActive(now);
   return {
-    promoActive,
-    promo: promoActive
-      ? {
-          id: HALF_PRICE_PROMO.id,
-          label: HALF_PRICE_PROMO.label,
-          windowLabel: HALF_PRICE_PROMO.windowLabel,
-          multiplier: HALF_PRICE_PROMO.multiplier,
-        }
-      : null,
+    promoActive: false,
+    promo: null,
+    joiningFeePerMember: JOINING_FEE_PER_MEMBER,
     baseFees: { ...BASE_MEMBERSHIP_FEES },
     fees: getMembershipFees(now),
   };
