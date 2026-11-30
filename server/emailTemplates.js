@@ -289,14 +289,12 @@ export function createAdminDonationEmail(data) {
  * Generate membership application confirmation for applicant
  */
 export function createMembershipConfirmationEmail(data) {
-  const { fullName, fullName2, email, membershipType, fee, adminFee, donation, total, transactionRef, mailingAddress, mailingTown, mailingPostCode } = data;
+  const { fullName, fullName2, email, membershipType, fee, donation, total, transactionRef, mailingAddress, mailingTown, mailingPostCode } = data;
 
   const displayFee = formatMoney(fee);
-  const displayAdminFee = formatMoney(adminFee);
   const displayDonation = formatMoney(donation);
   const displayTotal = formatMoney(total);
   const applicantName = fullName2 ? `${fullName} & ${fullName2}` : fullName;
-  const adminFeeAmount = Number.parseFloat(adminFee) || 0;
 
   return {
     subject: `Membership Application Received - Hakaru & Districts Memorial RSA`,
@@ -369,12 +367,6 @@ export function createMembershipConfirmationEmail(data) {
                 <span style="${baseStyles.rowValue}">$${displayFee} NZD</span>
               </div>
 
-              ${adminFeeAmount > 0 ? `
-                <div style="${baseStyles.row}">
-                  <span style="${baseStyles.rowLabel}">Admin Fee</span>
-                  <span style="${baseStyles.rowValue}">$${displayAdminFee} NZD</span>
-                </div>
-              ` : ''}
 
               ${parseFloat(donation) > 0 ? `
                 <div style="${baseStyles.row}">
@@ -435,15 +427,13 @@ export function createAdminMembershipEmail(data) {
     serviceName, serviceDob, servicesBranch, serviceType, tradeCorp,
     serviceNumber, rank, confirmationMilitary, yearEnlisted, yearDischarged, wherServed,
     nominatedBy, secondedBy,
-    fee, adminFee, donation, total, transactionRef
+    fee, donation, total, transactionRef
   } = data;
 
   const displayFee = formatMoney(fee);
-  const displayAdminFee = formatMoney(adminFee);
   const displayDonation = formatMoney(donation);
   const displayTotal = formatMoney(total);
   const applicantName = fullName2 ? `${fullName} & ${fullName2}` : fullName;
-  const adminFeeAmount = Number.parseFloat(adminFee) || 0;
 
   return {
     subject: `New Membership Application: ${applicantName} (${membershipType})`,
@@ -654,12 +644,6 @@ export function createAdminMembershipEmail(data) {
                 <span style="${baseStyles.rowValue}">$${displayFee} NZD</span>
               </div>
 
-              ${adminFeeAmount > 0 ? `
-                <div style="${baseStyles.row}">
-                  <span style="${baseStyles.rowLabel}">Admin Fee</span>
-                  <span style="${baseStyles.rowValue}">$${displayAdminFee} NZD</span>
-                </div>
-              ` : ''}
 
               ${parseFloat(donation) > 0 ? `
                 <div style="${baseStyles.row}">
@@ -704,13 +688,11 @@ export function createAdminMembershipEmail(data) {
  * Generate membership renewal confirmation for member
  */
 export function createRenewalConfirmationEmail(data) {
-  const { fullName, email, membershipType, fee, adminFee, donation, total, transactionRef, mailingAddress, mailingTown, mailingPostCode } = data;
+  const { fullName, email, membershipType, fee, donation, total, transactionRef, mailingAddress, mailingTown, mailingPostCode } = data;
 
   const displayFee = formatMoney(fee);
-  const displayAdminFee = formatMoney(adminFee);
   const displayDonation = formatMoney(donation);
   const displayTotal = formatMoney(total);
-  const adminFeeAmount = Number.parseFloat(adminFee) || 0;
 
   return {
     subject: `Membership Renewal Confirmed - Hakaru & Districts Memorial RSA`,
@@ -783,12 +765,6 @@ export function createRenewalConfirmationEmail(data) {
                 <span style="${baseStyles.rowValue}">$${displayFee} NZD</span>
               </div>
 
-              ${adminFeeAmount > 0 ? `
-                <div style="${baseStyles.row}">
-                  <span style="${baseStyles.rowLabel}">Admin Fee</span>
-                  <span style="${baseStyles.rowValue}">$${displayAdminFee} NZD</span>
-                </div>
-              ` : ''}
 
               ${parseFloat(donation) > 0 ? `
                 <div style="${baseStyles.row}">
@@ -831,13 +807,11 @@ export function createRenewalConfirmationEmail(data) {
  * Generate admin notification for membership renewal
  */
 export function createAdminRenewalEmail(data) {
-  const { fullName, email, mobile, homePhone, mailingAddress, mailingTown, mailingPostCode, membershipType, consentEmail, consentAGM, fee, adminFee, donation, total, transactionRef } = data;
+  const { fullName, email, mobile, homePhone, mailingAddress, mailingTown, mailingPostCode, membershipType, consentEmail, consentAGM, fee, donation, total, transactionRef } = data;
 
   const displayFee = formatMoney(fee);
-  const displayAdminFee = formatMoney(adminFee);
   const displayDonation = formatMoney(donation);
   const displayTotal = formatMoney(total);
-  const adminFeeAmount = Number.parseFloat(adminFee) || 0;
 
   return {
     subject: `Membership Renewal: ${fullName} (${membershipType})`,
@@ -926,12 +900,6 @@ export function createAdminRenewalEmail(data) {
                 <span style="${baseStyles.rowValue}">$${displayFee} NZD</span>
               </div>
 
-              ${adminFeeAmount > 0 ? `
-                <div style="${baseStyles.row}">
-                  <span style="${baseStyles.rowLabel}">Admin Fee</span>
-                  <span style="${baseStyles.rowValue}">$${displayAdminFee} NZD</span>
-                </div>
-              ` : ''}
 
               ${parseFloat(donation) > 0 ? `
                 <div style="${baseStyles.row}">
